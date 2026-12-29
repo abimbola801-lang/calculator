@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111522">
+  <title>Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111522;
+      color: #f5f6fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(84, 105, 190, .22), transparent 50%),
+        #111522;
+    }
+
+    .calculator {
+      width: min(100%, 360px);
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 28px;
+      background: rgba(25, 30, 46, .94);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, .45);
+    }
+
+    .heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 2px 20px;
+      color: #aab1c6;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7ce0bb;
+      box-shadow: 0 0 12px rgba(124, 224, 187, .7);
+    }
+
+    .display {
+      min-height: 124px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 12px 4px 22px;
+    }
+
+    .expression {
+      min-height: 24px;
+      max-width: 100%;
+      overflow: hidden;
+      color: #939bb2;
+      font-size: .95rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result {
+      width: 100%;
+      overflow: hidden;
+      color: #f7f8fc;
+      font-size: clamp(2.5rem, 12vw, 3.5rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      letter-spacing: -.055em;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+    }
+
+    button {
+      min-width: 0;
+      height: 62px;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: #282e42;
+      color: #f3f4fa;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 550;
+      transition: background .15s ease, transform .15s ease, border-color .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover { background: #343b53; }
+    button:active { transform: scale(.96); }
+    button:focus-visible { outline: 2px solid #aeb8ff; outline-offset: 3px; }
+
+    .utility {
+      background: #343a50;
+      color: #c6cbe0;
+      font-size: 1rem;
+    }
+
+    .operator {
+      background: #303752;
+      color: #b7c0ff;
+      font-size: 1.45rem;
+    }
+
+    .operator[aria-pressed="true"] {
+      border-color: rgba(181, 192, 255, .6);
+      background: #414b70;
+    }
+
+    .equals {
+      background: linear-gradient(145deg, #8998ff, #6877e9);
+      color: white;
+      font-size: 1.55rem;
+      box-shadow: 0 8px 20px rgba(104, 119, 233, .25);
+    }
+
+    .equals:hover { background: linear-gradient(145deg, #9aa7ff, #7886f2); }
+
+    @media (max-width: 380px) {
+      .calculator { padding: 18px; border-radius: 24px; }
+      .keys { gap: 9px; }
+      button { height: 58px; border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <h1 class="heading"><span>Calculator</span><span class="status-dot" aria-hidden="true"></span></h1>
+    <section class="display" aria-live="polite" aria-atomic="true">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </section>
+    <section class="keys" aria-label="Calculator keys">
+      <button class="utility" data-action="clear" aria-label="Clear">AC</button>
+      <button class="utility" data-action="sign" aria-label="Change sign">+/-</button>
+      <button class="utility" data-action="backspace" aria-label="Backspace">⌫</button>
+      <button class="operator" data-operator="/" aria-label="Divide">÷</button>
+
+      <button data-digit="7">7</button>
+      <button data-digit="8">8</button>
+      <button data-digit="9">9</button>
+      <button class="operator" data-operator="*" aria-label="Multiply">×</button>
+
+      <button data-digit="4">4</button>
+      <button data-digit="5">5</button>
+      <button data-digit="6">6</button>
+      <button class="operator" data-operator="-" aria-label="Subtract">−</button>
+
+      <button data-digit="1">1</button>
+      <button data-digit="2">2</button>
+      <button data-digit="3">3</button>
+      <button class="operator" data-operator="+" aria-label="Add">+</button>
+
+      <button class="utility" data-action="decimal" aria-label="Decimal point">.</button>
+      <button data-digit="0">0</button>
+      <button class="equals" data-action="equals" aria-label="Equals">=</button>
+    </section>
+  </main>
+
+  <script>
+    const result = document.getElementById("result");
+    const expression = document.getElementById("expression");
+    const keys = document.querySelector(".keys");
+    let displayValue = "0";
+    let storedValue = null;
+    let pendingOperator = null;
+    let replaceDisplay = false;
+    let justEvaluated = false;
+
+    const operatorSymbols = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
+    function render() {
+      result.textContent = displayValue;
+      keys.querySelectorAll("[data-operator]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.operator === pendingOperator && !justEvaluated));
+      });
+    }
+
+    function formatNumber(value) {
+      if (!Number.isFinite(value)) return "Error";
+      const rounded = Number(value.toPrecision(12));
+      return String(rounded);
+    }
+
+    function inputDigit(digit) {
+      if (displayValue === "Error" || replaceDisplay) {
+        displayValue = digit;
+        replaceDisplay = false;
+        justEvaluated = false;
+      } else if (displayValue === "0") {
+        displayValue = digit;
+      } else if (displayValue.replace("-", "").length < 14) {
+        displayValue += digit;
+      }
+      render();
+    }
+
+    function chooseOperator(operator) {
+      if (displayValue === "Error") clear();
+      const current = Number(displayValue);
+
+      if (pendingOperator && !replaceDisplay && !justEvaluated) {
+        const next = calculate(storedValue, current, pendingOperator);
+        if (next === null) {
+          showError();
+          return;
+        }
+        displayValue = formatNumber(next);
+      }
+
+      storedValue = Number(displayValue);
+      pendingOperator = operator;
+      replaceDisplay = true;
+      justEvaluated = false;
+      expression.textContent = `${displayValue} ${operatorSymbols[operator]}`;
+      render();
+    }
+
+    function calculate(left, right, operator) {
+      switch (operator) {
+        case "+": return left + right;
+        case "-": return left - right;
+        case "*": return left * right;
+        case "/": return right === 0 ? null : left / right;
+        default: return right;
+      }
+    }
+
+    function showError() {
+      displayValue = "Error";
+      storedValue = null;
+      pendingOperator = null;
+      replaceDisplay = true;
+      justEvaluated = false;
+      expression.textContent = "Cannot divide by zero";
+      render();
+    }
+
+    function evaluate() {
+      if (pendingOperator === null || storedValue === null || displayValue === "Error") return;
+      const left = storedValue;
+      const right = Number(displayValue);
+      const operator = pendingOperator;
+      const answer = calculate(left, right, operator);
+
+      if (answer === null || !Number.isFinite(answer)) {
+        showError();
+        return;
+      }
+
+      displayValue = formatNumber(answer);
+      expression.textContent = `${formatNumber(left)} ${operatorSymbols[operator]} ${formatNumber(right)} =`;
+      storedValue = null;
+      pendingOperator = null;
+      replaceDisplay = true;
+      justEvaluated = true;
+      render();
+    }
+
+    function clear() {
+      displayValue = "0";
+      storedValue = null;
+      pendingOperator = null;
+      replaceDisplay = false;
+      justEvaluated = false;
+      expression.textContent = "";
+      render();
+    }
+
+    function handleAction(action) {
+      if (action === "clear") clear();
+      if (action === "equals") evaluate();
+      if (action === "decimal") {
+        if (displayValue === "Error" || replaceDisplay) {
+          displayValue = "0.";
+          replaceDisplay = false;
+          justEvaluated = false;
+        } else if (!displayValue.includes(".")) {
+          displayValue += ".";
+        }
+        render();
+      }
+      if (action === "sign" && displayValue !== "Error" && Number(displayValue) !== 0) {
+        displayValue = displayValue.startsWith("-") ? displayValue.slice(1) : `-${displayValue}`;
+        render();
+      }
+      if (action === "backspace") {
+        if (displayValue === "Error" || replaceDisplay) {
+          displayValue = "0";
+          replaceDisplay = false;
+        } else {
+          displayValue = displayValue.length <= 1 || (displayValue.length === 2 && displayValue.startsWith("-"))
+            ? "0"
+            : displayValue.slice(0, -1);
+        }
+        render();
+      }
+    }
+
+    keys.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.digit !== undefined) inputDigit(button.dataset.digit);
+      else if (button.dataset.operator) chooseOperator(button.dataset.operator);
+      else if (button.dataset.action) handleAction(button.dataset.action);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (/^[0-9]$/.test(event.key)) inputDigit(event.key);
+      else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
+      else if (event.key === "Enter" || event.key === "=") evaluate();
+      else if (event.key === ".") handleAction("decimal");
+      else if (event.key === "Backspace") handleAction("backspace");
+      else if (event.key === "Escape" || event.key === "Delete") clear();
+      else return;
+      event.preventDefault();
+    });
+
+    render();
+  </script>
+</body>
+</html>
